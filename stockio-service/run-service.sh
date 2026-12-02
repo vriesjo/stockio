@@ -3,29 +3,23 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+ENV_FILE="${SCRIPT_DIR}/.env.service"
 
 cd "${REPO_ROOT}"
 
-export ALLOCATION_ADMISSION_ENABLED=true
-export ALLOCATION_ADMISSION_MAX_IN_FLIGHT=8 # tune for your env
-export ALLOCATION_ADMISSION_MAX_ORDERS=200
-export ALLOCATION_ADMISSION_MAX_SHIPMENTS=200
-export ALLOCATION_ADMISSION_MAX_DEMAND_LINES=500
-export ALLOCATION_ADMISSION_MAX_INBOUND_LINES=500
-export ALLOCATION_ADMISSION_MAX_DISTINCT_SKUS=200
-export ALLOCATION_ADMISSION_MAX_REQUEST_BYTES=262144
+if [ -f "$ENV_FILE" ]; then
+  echo "Loading environment variables from $ENV_FILE"
+  set -a
+  # shellcheck disable=SC1090
+  . "$ENV_FILE"
+  set +a
+else
+  echo "Warning: $ENV_FILE not found. Proceeding with the current environment." >&2
+fi
 
-export ALLOCATION_LOCK_CONTENTION_ENABLED=true
-export ALLOCATION_LOCK_TIMEOUT=2s
-export ALLOCATION_STATEMENT_TIMEOUT=20s
-
-export ALLOCATION_KAFKA_ENABLED=true
-export ALLOCATION_KAFKA_LISTENER_CONCURRENCY=4
-export ALLOCATION_KAFKA_WORKER_COUNT=4
-export ALLOCATION_KAFKA_CHANNEL_CAPACITY=8
-export STOCKIO_REDIS_PATH_ENABLED=true
-export STOCKIO_REDIS_PATH_REDIS_HOST=localhost
-export STOCKIO_REDIS_PATH_REDIS_PORT=6379
-export STOCKIO_REDIS_PATH_CDC_ENABLED=false
+# The env file sets SPRING_PROFILE. Spring Boot reads SPRING_PROFILES_ACTIVE.
+if [ -z "${SPRING_PROFILES_ACTIVE:-}" ]; then
+  export SPRING_PROFILES_ACTIVE="${SPRING_PROFILE:-local,dev}"
+fi
 
 exec ./gradlew :stockio-service:bootRun "$@"
