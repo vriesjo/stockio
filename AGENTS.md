@@ -1,7 +1,7 @@
 # AGENTS.md
 
 These instructions define the repository workflow for planning, documenting, and
-implementing Stockio changes. They apply to interactive sessions and assigned
+implementing changes. They apply to interactive sessions and assigned
 issues.
 
 ## Repository memory
